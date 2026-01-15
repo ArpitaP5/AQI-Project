@@ -1,0 +1,16 @@
+{
+  "city_to_code": {
+    "Belgaum": 0,
+    "Bengaluru": 1,
+    "Delhi": 2,
+    "Hyderabad": 3,
+    "Mumbai": 4
+  },
+  "code_to_city": {
+    "0": "Belgaum",
+    "1": "Bengaluru",
+    "2": "Delhi",
+    "3": "Hyderabad",
+    "4": "Mumbai"
+  }
+}

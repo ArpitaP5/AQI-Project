@@ -1,0 +1,9 @@
+services:
+  aqi:
+    image: aqi-service:v1
+    ports:
+      - 8000:8000
+    environment:
+      - ENV_TYPE=local
+      - MODEL_PATH=/app/models/xgboost_aqi_model.pkl
+      - LOCATIONS_PATH=/app/models/location_mapping.json

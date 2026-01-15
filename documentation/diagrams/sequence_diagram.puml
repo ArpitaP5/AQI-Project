@@ -1,0 +1,34 @@
+@startuml
+title AQI Prediction - Inference & Model Load Sequence
+
+actor User
+participant "Angular Frontend" as Frontend
+participant "FastAPI Service" as API
+participant "Model Loader / Service" as Loader
+participant "Trained Model" as Model
+database "/models/* (location_mapping.json, model files)" as Storage
+participant "Notebook / Training Pipeline" as Notebook
+
+== Inference flow ==
+User -> Frontend: Click 'Get AQI' (city + current features)
+Frontend -> API: POST /predict { city, features }
+API -> Storage: read location_mapping.json (if not cached)
+Storage --> API: location mapping
+API -> Loader: validate & assemble feature vector (map city->code)
+Loader -> Model: predict(feature_vector)
+Model --> Loader: predicted_aqi
+Loader --> API: prediction payload
+API --> Frontend: 200 OK {predicted_aqi, location_code, model}
+Frontend --> User: display AQI and category
+
+== Model update / training flow (admin) ==
+Admin -> Notebook: Run training pipeline (notebook / script)
+Notebook -> Storage: write model_xgboost_v{ver}.pkl
+Notebook -> Storage: write location_mapping.json, feature_columns.json
+Storage --> Notebook: confirm artifacts written
+API -> Storage: on startup or refresh, load model and mapping
+Storage --> API: model binary + mapping
+
+note over API,Storage: API should cache mapping and models, and support a reload endpoint
+
+@enduml

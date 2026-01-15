@@ -1,0 +1,132 @@
+@startuml
+' AQI Project — AWS EKS + RDS Architecture
+' Render with PlantUML: java -jar plantuml.jar documentation/diagrams/aws_aqi_eks_architecture.puml
+' Optional: include AWS icons by uncommenting the include lines below and downloading aws-icons-for-plantuml.
+' !includeurl https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/v14.0/Advanced/AWSCommon.puml
+' !includeurl https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/v14.0/Advanced/AWSCompute.puml
+' !includeurl https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/v14.0/Advanced/AWSDatabase.puml
+' !includeurl https://raw.githubusercontent.com/awslabs/aws-icons-for-plantuml/v14.0/Advanced/AWSNetworking.puml
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam wrapWidth 220
+skinparam rectangle {
+  RoundCorner 12
+}
+skinparam packageStyle rect
+left to right direction
+
+title AQI Platform — Production AWS Architecture (EKS + RDS)
+
+actor "End Users" as Users
+actor "Data Scientists" as Scientists
+rectangle "GitHub Actions CI" as GitHub
+cloud "Amazon Route 53" as Route53
+cloud "AWS Certificate Manager" as ACM
+
+rectangle "AWS Account — AQI Production" as Account {
+  rectangle "VPC 10.0.0.0/16" as VPC {
+    rectangle "Public Subnet A\n10.0.1.0/24" as PubA {
+      rectangle "Internet Gateway" as IGW
+      rectangle "Application Load Balancer\n(HTTPS 443)" as ALB
+      rectangle "NAT Gateway" as NAT_A
+    }
+    rectangle "Public Subnet B\n10.0.2.0/24" as PubB {
+      rectangle "NAT Gateway" as NAT_B
+    }
+
+    rectangle "Private Subnet A\n10.0.11.0/24" as PrivAppA {
+      package "EKS Managed Node Group (AZ-a)" as EKSNodesA {
+        rectangle "FastAPI Pods" as FastAPI_A
+        rectangle "Model Serving Pods" as ModelPods_A
+        rectangle "Worker Pods" as WorkerPods_A
+      }
+    }
+    rectangle "Private Subnet B\n10.0.12.0/24" as PrivAppB {
+      package "EKS Managed Node Group (AZ-b)" as EKSNodesB {
+        rectangle "FastAPI Pods" as FastAPI_B
+        rectangle "Model Serving Pods" as ModelPods_B
+        rectangle "Worker Pods" as WorkerPods_B
+      }
+    }
+
+    rectangle "Private Subnets (DB)\n10.0.21.0/24, 10.0.22.0/24" as PrivDB {
+      database "Amazon RDS\nPostgreSQL (Multi-AZ)" as RDS
+      rectangle "Amazon ElastiCache\nRedis Cluster" as Redis
+    }
+
+    rectangle "Private Subnet Shared" as SharedServices {
+      rectangle "EKS Control Plane\n(Managed by AWS)" as ControlPlane
+      rectangle "Cluster Autoscaler / Karpenter" as Autoscaler
+      rectangle "AWS Load Balancer Controller" as ALBController
+      rectangle "External Secrets Operator" as ESO
+      rectangle "Fluent Bit DaemonSet" as FluentBit
+      rectangle "Prometheus + Grafana" as PromGraf
+    }
+  }
+
+  cloud "Amazon S3\n(models, datasets, backups)" as S3
+  rectangle "Amazon ECR\n(Container Registry)" as ECR
+  rectangle "AWS Secrets Manager" as Secrets
+  rectangle "AWS Systems Manager Parameter Store" as SSM
+  rectangle "Amazon CloudWatch\nLogs, Metrics, Alarms" as CloudWatch
+  rectangle "Amazon GuardDuty & Security Hub" as GuardDuty
+  rectangle "AWS KMS\nCustomer Managed Keys" as KMS
+  rectangle "Amazon SNS / SQS\n(event notifications)" as Messaging
+}
+
+Users --> Route53 : Resolve `api.aqi.example.com`
+Route53 --> ACM : TLS cert association
+Route53 --> ALB : HTTPS traffic
+Scientists --> S3 : Upload training data / download models
+
+ALB --> FastAPI_A
+ALB --> FastAPI_B
+FastAPI_A --> RDS : Read/Write AQI metrics
+FastAPI_B --> RDS
+FastAPI_A --> Redis : Low-latency cache
+FastAPI_B --> Redis
+FastAPI_A --> Secrets : DB credentials via IRSA
+FastAPI_B --> Secrets
+FastAPI_A --> CloudWatch : App logs & metrics
+FastAPI_B --> CloudWatch
+
+ModelPods_A --> S3 : Load model artefacts
+ModelPods_B --> S3
+WorkerPods_A --> Messaging : Async jobs
+WorkerPods_A --> S3 : Archive results
+WorkerPods_B --> Messaging
+WorkerPods_B --> S3
+
+Autoscaler --> EKSNodesA : Scale nodes
+Autoscaler --> EKSNodesB
+ALBController --> ALB
+ESO --> Secrets
+FluentBit --> CloudWatch
+PromGraf --> CloudWatch
+ControlPlane --> EKSNodesA : Pod scheduling
+ControlPlane --> EKSNodesB
+
+GitHub --> ECR : Push images (build pipeline)
+GitHub --> S3 : Upload Helm charts / manifests
+GitHub --> ESO : Manage secret manifests
+GitHub --> ControlPlane : Trigger ArgoCD sync (GitOps)
+
+ECR --> FastAPI_A
+ECR --> FastAPI_B
+ECR --> ModelPods_A
+ECR --> ModelPods_B
+
+Secrets --> RDS : Master credentials rotation
+Secrets --> Redis : Auth token
+KMS --> S3 : Encrypt objects
+KMS --> RDS : Encrypt storage
+KMS --> EBS : Encrypt node volumes
+GuardDuty --> CloudWatch : Security findings
+Messaging --> WorkerPods_A
+Messaging --> WorkerPods_B
+CloudWatch --> Scientists : Dashboards & alerts
+CloudWatch --> Users : Status notifications via SNS
+
+@enduml
