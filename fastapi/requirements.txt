@@ -5,3 +5,5 @@ joblib
 pydantic
 pandas
 xgboost
+pymongo
+python-dotenv

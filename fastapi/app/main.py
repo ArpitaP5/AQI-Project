@@ -1,7 +1,10 @@
+from app.database import test_db_connection
 from fastapi import FastAPI, HTTPException, Request, Body
 from app.schemas import Features
 from app.model_utils import predict, load_model, load_location_list, get_location_list
 from fastapi.middleware.cors import CORSMiddleware
+from app.database import city_collection,feedback_collection
+from app.schemas import CityAQI, Feedback
 
 app = FastAPI(title="SKLearn Model API", version="1.0")
 
@@ -18,6 +21,8 @@ app.add_middleware(
 def startup_event():
     load_model() 
     load_location_list()  # warm load
+    test_db_connection()
+
 
 
 
@@ -47,3 +52,13 @@ async def predict_endpoint(payload: Features, request: Request):
         return {"predictions": preds}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+    
+    @app.post("/admin/add-city")
+    def add_city(data: CityAQI):
+        city_collection.insert_one(data.dict())
+        return {"message": "City AQI data added successfully"}
+    
+    @app.post("/feedback")
+    def submit_feedback(data: Feedback):
+        feedback_collection.insert_one(data.dict())
+        return {"message": "Feedback submitted successfully"}

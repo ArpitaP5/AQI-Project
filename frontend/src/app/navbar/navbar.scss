@@ -20,9 +20,10 @@
 
 .nav-link {
 	text-decoration: none;
-	color: #333;
-	font-weight: 500;
-	font-size: 1rem;
+	color: #f9f8f8;
+	background: #007bff;
+    font-weight: 700;
+	font-size: 2rem;
 	padding: 0.5rem 1rem;
 	border-radius: 4px;
 	transition: background 0.2s;
@@ -38,4 +39,13 @@
 }
 .dashboard:hover {
 	background: #0056b3;
+}
+.nav-link.admin-link{
+	background-color: #ff4d4d;
+	color: #ffffff!important;
+	font-weight: 900;
+	border-radius: 6px;
+}
+.admin-link:hover{
+	background-color: #00e636;
 }

@@ -11,7 +11,10 @@ import { Forms } from './predict/forms/forms';
 import { Results } from './predict/results/results';
 import { NgBtspCompModule } from './ng-btsp-comp/ng-btsp-comp-module';
 import { ReactiveFormsModule } from '@angular/forms';
+//import { Login } from './admin/login/login';
 import { HttpClientModule } from '@angular/common/http';
+
+
 
 @NgModule({
   declarations: [
@@ -21,14 +24,17 @@ import { HttpClientModule } from '@angular/common/http';
     About,
     AqiLanding,
     Forms,
-    Results
+    Results,
+    //Login,
+
   ],
   imports: [
     BrowserModule,
     AppRoutingModule,
     NgBtspCompModule,
-    ReactiveFormsModule, 
-    HttpClientModule
+    ReactiveFormsModule,
+    HttpClientModule,
+
   ],
   providers: [
     provideBrowserGlobalErrorListeners()

@@ -1,6 +1,15 @@
 from pydantic import BaseModel, Field
 from typing import List, Dict
 
+class CityAQI(BaseModel):
+    city: str
+    aqi_mean: float
+    aqi_std: float
+
+class Feedback(BaseModel):
+    name: str
+    message: str
+
 PREDICTOR_COLUMNS: List[str] = [
     "hour",
     "dayofmonth",
